@@ -1,0 +1,61 @@
+name: Release
+
+# Push a tag like v0.2.0 to build the plugin, publish a GitHub release with the zip,
+# and update updatePlugins.xml on the default branch (the IDE's custom plugin repository).
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build plugin
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          chmod +x ./gradlew
+          ./gradlew buildPlugin -PpluginVersion="$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "ZIP=bun-tools-$VERSION.zip" >> "$GITHUB_ENV"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "build/distributions/$ZIP" \
+            --title "$GITHUB_REF_NAME" --generate-notes
+
+      - name: Update updatePlugins.xml on the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git fetch origin "$DEFAULT_BRANCH"
+          git checkout "$DEFAULT_BRANCH"
+          cat > updatePlugins.xml <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plugins>
+            <plugin id="dev.buntools.bun-tools" version="$VERSION"
+                    url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${ZIP}">
+              <name>Bun Tools</name>
+              <description>bun fmt and bun lint integration for JetBrains IDEs.</description>
+              <idea-version since-build="252"/>
+            </plugin>
+          </plugins>
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updatePlugins.xml
+          git commit -m "Update updatePlugins.xml for $GITHUB_REF_NAME" || echo "nothing to commit"
+          git push origin "$DEFAULT_BRANCH"

@@ -1,0 +1,57 @@
+<idea-plugin>
+    <id>dev.buntools.bun-tools</id>
+    <name>Bun Tools</name>
+    <vendor>buntools</vendor>
+
+    <description><![CDATA[
+        Integrates <code>bun fmt</code> and <code>bun lint</code> into the IDE: <code>bun fmt</code> replaces
+        the built-in formatter for JavaScript, TypeScript, JSON, CSS, HTML, Markdown and YAML files.
+        <ul>
+            <li>Reformat Code (Ctrl+Alt+L) and "Reformat code" on save format the editor buffer through
+                <code>bun fmt --stdin-filepath</code>, including unsaved changes.</li>
+            <li>Highlights problems from <code>bun lint</code> in JS/TS editors as you type, with quick fixes.</li>
+            <li>By default only active in projects that contain a <code>bunfig.toml</code>.</li>
+            <li>Configure the Bun path, file types and timeout under Settings | Tools | Bun Tools.</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- order="first" so we win over WebStorm's Prettier and built-in formatting services. -->
+        <formattingService implementation="dev.buntools.BunFormattingService" order="first"/>
+
+        <!-- TypeScript, JSX and TSX are dialects of JavaScript, so this covers them too. -->
+        <externalAnnotator language="JavaScript" implementationClass="dev.buntools.BunLintAnnotator"/>
+
+        <applicationService serviceImplementation="dev.buntools.BunToolsSettings"/>
+
+        <applicationConfigurable
+                parentId="tools"
+                id="dev.buntools.settings"
+                instance="dev.buntools.BunToolsConfigurable"
+                displayName="Bun Tools"/>
+
+        <notificationGroup id="Bun Tools" displayType="BALLOON"/>
+
+        <intentionAction>
+            <className>dev.buntools.BunFormatIgnoreLineIntention</className>
+            <category>Bun Tools</category>
+        </intentionAction>
+        <intentionAction>
+            <className>dev.buntools.BunFormatDisableFileIntention</className>
+            <category>Bun Tools</category>
+        </intentionAction>
+    </extensions>
+
+    <actions>
+        <action id="dev.buntools.FixAll"
+                class="dev.buntools.BunLintFixAllAction"
+                icon="/icons/bun.svg"
+                text="Fix All with bun lint"
+                description="Apply every autofix bun lint offers for this file">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="CodeMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

@@ -1,0 +1,2 @@
+// bun-fmt-disable-file
+const a  =  {b:1};

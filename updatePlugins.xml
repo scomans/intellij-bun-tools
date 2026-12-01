@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plugins>
-  <plugin id="dev.buntools.bun-tools" version="0.1.1"
-          url="https://github.com/scomans/intellij-bun-tools/releases/download/v0.1.1/bun-tools-0.1.1.zip">
+  <plugin id="dev.buntools.bun-tools" version="0.2.0"
+          url="https://github.com/scomans/intellij-bun-tools/releases/download/v0.2.0/bun-tools-0.2.0.zip">
     <name>Bun Tools</name>
     <description>bun fmt and bun lint integration for JetBrains IDEs.</description>
     <idea-version since-build="252"/>

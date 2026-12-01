@@ -7,6 +7,7 @@ import com.intellij.formatting.service.AsyncDocumentFormattingService
 import com.intellij.formatting.service.AsyncFormattingRequest
 import com.intellij.formatting.service.FormattingService
 import com.intellij.psi.PsiFile
+import com.intellij.util.execution.ParametersListUtil
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 
@@ -30,10 +31,12 @@ class BunFormattingService : AsyncDocumentFormattingService() {
 
     override fun canFormat(file: PsiFile): Boolean {
         val vf = file.virtualFile ?: return false
-        val state = BunToolsSettings.getInstance().state
+        val settings = BunToolsSettings.getInstance()
+        if (!settings.state.formatEnabled) return false
         val ext = vf.extension?.lowercase() ?: return false
-        if (ext !in BunToolsSettings.getInstance().extensionSet()) return false
-        if (state.requireBunfig && BunLocator.findBunfigDir(vf) == null) return false
+        if (ext !in settings.extensionSet()) return false
+        // Disabled, no config in range, or outside the manual working directories: stay out of the way.
+        if (BunLocator.resolveWorkDir(vf, file.project) == null) return false
         // If bun is missing, decline so the built-in formatter keeps working.
         return BunLocator.resolve() != null
     }
@@ -45,14 +48,13 @@ class BunFormattingService : AsyncDocumentFormattingService() {
         val timeoutMs = BunToolsSettings.getInstance().state.timeoutSeconds
             .coerceIn(1, 600) * 1000
 
-        val workDir = BunLocator.findBunfigDir(vf)?.path
-            ?: context.project.basePath
-            ?: vf.parent?.path
+        val workDir = BunLocator.resolveWorkDir(vf, context.project) ?: return null
 
         // --no-script: ignore a package.json "fmt" script so we always run the real formatter.
-        val cmd = GeneralCommandLine(bun, "fmt", "--no-script", "--stdin-filepath", vf.path)
-            .withCharset(StandardCharsets.UTF_8)
-        if (workDir != null) cmd.withWorkDirectory(workDir)
+        val extra = ParametersListUtil.parse(BunToolsSettings.getInstance().state.extraFmtOptions)
+        val cmd = GeneralCommandLine(
+            listOf(bun, "fmt", "--no-script") + extra + listOf("--stdin-filepath", vf.path),
+        ).withCharset(StandardCharsets.UTF_8).withWorkDirectory(workDir)
 
         // File opted out via "// bun-fmt-disable-file": hand the text back unchanged.
         if (BunFormatPragmas.hasFileDisable(request.documentText)) {

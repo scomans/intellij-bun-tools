@@ -20,6 +20,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiFile
+import com.intellij.util.execution.ParametersListUtil
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 
@@ -36,6 +37,7 @@ class BunLintAnnotator : ExternalAnnotator<BunLintAnnotator.Input, List<BunLintA
         val workDir: String?,
         val bun: String,
         val timeoutMs: Int,
+        val extraArgs: List<String> = emptyList(),
     )
 
     class Fix(val start: Int, val end: Int, val text: String)
@@ -173,21 +175,24 @@ class BunLintAnnotator : ExternalAnnotator<BunLintAnnotator.Input, List<BunLintA
             val settings = BunToolsSettings.getInstance().state
             if (!settings.lintEnabled) return false
             if (vf.extension?.lowercase() !in LINT_EXTENSIONS) return false
-            if (settings.requireBunfig && BunLocator.findBunfigDir(vf) == null) return false
+            if (BunLocator.resolveWorkDir(vf, file.project) == null) return false
             return BunLocator.resolve() != null
         }
 
         fun inputFor(file: PsiFile, text: String): Input? {
-            if (!isActive(file)) return null
             val vf = file.virtualFile ?: return null
-            val bun = BunLocator.resolve() ?: return null
             val settings = BunToolsSettings.getInstance().state
+            if (!settings.lintEnabled) return null
+            if (vf.extension?.lowercase() !in LINT_EXTENSIONS) return null
+            val workDir = BunLocator.resolveWorkDir(vf, file.project) ?: return null
+            val bun = BunLocator.resolve() ?: return null
             return Input(
                 text = text,
                 path = vf.path,
-                workDir = BunLocator.findBunfigDir(vf)?.path ?: file.project.basePath ?: vf.parent?.path,
+                workDir = workDir,
                 bun = bun,
                 timeoutMs = settings.timeoutSeconds.coerceIn(1, 600) * 1000,
+                extraArgs = ParametersListUtil.parse(settings.extraLintOptions),
             )
         }
 
@@ -199,7 +204,7 @@ class BunLintAnnotator : ExternalAnnotator<BunLintAnnotator.Input, List<BunLintA
             val cmd = GeneralCommandLine(
                 listOf(
                     info.bun, "lint", "--no-script", "--stdin", "--stdin-filename", info.path, "-f", "json",
-                ) + extraArgs,
+                ) + info.extraArgs + extraArgs,
             ).withCharset(StandardCharsets.UTF_8)
             info.workDir?.let { cmd.withWorkDirectory(it) }
 

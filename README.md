@@ -69,7 +69,15 @@ Release: push a tag, e.g. `git tag v0.2.0 && git push origin v0.2.0`. The workfl
 
 ## Settings
 
-Settings | Tools | Bun Tools: bun path, file extensions, timeout, bunfig.toml requirement.
+Settings | Tools | Bun Tools, modeled on the ESLint page:
+
+- **Disable Bun Tools**: formatter and linter stay off.
+- **Automatic**: active where a bunfig.toml exists in the file's folder or above; bun runs in the folder of the
+  nearest one, so with nested bunfig.toml files the nearest wins (bun does not merge them).
+- **Manual**: working directories (paths/globs relative to the project root; only files below them are handled),
+  an explicit bunfig.toml (bun runs in its folder), and extra options for `bun fmt` / `bun lint`.
+
+Also: bun path, timeout, file extensions, and switches for formatting and linting.
 
 ## Limitations
 

@@ -57,7 +57,7 @@ class BunToolsConfigurable :
                             "Paths or glob patterns, semicolon-separated, relative to the project root. " +
                                 "Only files below them are handled. Keep empty to detect by the nearest bunfig.toml.",
                         )
-                }.enabledIf(manualRadio.component.selected)
+                }
                 row("Configuration file:") {
                     textFieldWithBrowseButton(
                         FileChooserDescriptorFactory.singleFile().withTitle("Select bunfig.toml"),
@@ -65,20 +65,20 @@ class BunToolsConfigurable :
                         .bindText(state::configFile)
                         .align(AlignX.FILL)
                         .comment("A bunfig.toml for all files (bun runs in its folder). Keep empty for automatic search.")
-                }.enabledIf(manualRadio.component.selected)
+                }
                 row("Extra bun fmt options:") {
                     expandableTextField()
                         .bindText(state::extraFmtOptions)
                         .align(AlignX.FILL)
                         .comment("For example: --print-width=100 --single-quote")
-                }.enabledIf(manualRadio.component.selected)
+                }
                 row("Extra bun lint options:") {
                     expandableTextField()
                         .bindText(state::extraLintOptions)
                         .align(AlignX.FILL)
                         .comment("For example: --type-aware --quiet")
-                }.enabledIf(manualRadio.component.selected)
-            }
+                }
+            }.visibleIf(manualRadio.component.selected)
 
             group("General") {
                 row("Bun executable:") {

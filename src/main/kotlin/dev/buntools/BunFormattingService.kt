@@ -17,8 +17,12 @@ import java.nio.charset.StandardCharsets
  */
 class BunFormattingService : AsyncDocumentFormattingService() {
 
-    // Whole-file formatting only: bun fmt has no documented range support.
-    override fun getFeatures(): Set<FormattingService.Feature> = emptySet()
+    // Whole-file formatting only: bun fmt has no documented range support (no FORMAT_FRAGMENTS).
+    // AD_HOC_FORMATTING makes the platform also use this service for formatting that doesn't go
+    // through an open editor: Reformat Code on folders/modules in the Project view, Code Cleanup,
+    // and reformat-on-commit. Without it those fall back to the built-in formatter.
+    override fun getFeatures(): Set<FormattingService.Feature> =
+        setOf(FormattingService.Feature.AD_HOC_FORMATTING)
 
     override fun getNotificationGroupId(): String = "Bun Tools"
 
